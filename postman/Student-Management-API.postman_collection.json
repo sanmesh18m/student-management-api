@@ -1,0 +1,75 @@
+{
+  "info": {
+    "_postman_id": "35af287f-29c5-44ef-a544-1ba87b04c85a",
+    "name": "Student Management REST API",
+    "description": "CRUD and validation tests for the Student Management API. Run in order. POST stores studentId for the subsequent requests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000" },
+    { "key": "studentId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "01 - Create student (POST)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"name\": \"Aarav Patil\",\n  \"email\": \"aarav.patil.demo@example.com\",\n  \"department\": \"ENTC\",\n  \"year\": 2,\n  \"cgpa\": 8.4\n}", "options": { "raw": { "language": "json" } } },
+        "url": { "raw": "{{baseUrl}}/api/students", "host": ["{{baseUrl}}"], "path": ["api", "students"] }
+      },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Status is 201 Created', () => pm.response.to.have.status(201));",
+        "const json = pm.response.json();",
+        "pm.test('Student is returned', () => pm.expect(json.success).to.eql(true));",
+        "if (json.data && json.data.id) pm.collectionVariables.set('studentId', json.data.id);",
+        "pm.test('Student ID saved for next requests', () => pm.expect(pm.collectionVariables.get('studentId')).to.be.ok);"
+      ] } }]
+    },
+    {
+      "name": "02 - Get all students (GET)",
+      "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/students?page=1&limit=10", "host": ["{{baseUrl}}"], "path": ["api", "students"], "query": [{ "key": "page", "value": "1" }, { "key": "limit", "value": "10" }] } },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 200 OK', () => pm.response.to.have.status(200));", "pm.test('Response contains pagination and data', () => { const json = pm.response.json(); pm.expect(json.data).to.be.an('array'); pm.expect(json.pagination).to.be.an('object'); });"] } }]
+    },
+    {
+      "name": "03 - Get student by ID (GET)",
+      "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/students/{{studentId}}", "host": ["{{baseUrl}}"], "path": ["api", "students", "{{studentId}}"] } },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 200 OK', () => pm.response.to.have.status(200));", "pm.test('Returned ID matches requested ID', () => pm.expect(pm.response.json().data.id).to.eql(pm.collectionVariables.get('studentId')));"] } }]
+    },
+    {
+      "name": "04 - Update student (PUT)",
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"name\": \"Aarav Patil Updated\",\n  \"email\": \"aarav.patil.demo@example.com\",\n  \"department\": \"ENTC\",\n  \"year\": 3,\n  \"cgpa\": 8.8\n}", "options": { "raw": { "language": "json" } } },
+        "url": { "raw": "{{baseUrl}}/api/students/{{studentId}}", "host": ["{{baseUrl}}"], "path": ["api", "students", "{{studentId}}"] }
+      },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 200 OK', () => pm.response.to.have.status(200));", "pm.test('Updated CGPA is returned', () => pm.expect(pm.response.json().data.cgpa).to.eql(8.8));"] } }]
+    },
+    {
+      "name": "05 - Delete student (DELETE)",
+      "request": { "method": "DELETE", "url": { "raw": "{{baseUrl}}/api/students/{{studentId}}", "host": ["{{baseUrl}}"], "path": ["api", "students", "{{studentId}}"] } },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 200 OK', () => pm.response.to.have.status(200));", "pm.test('Delete confirmation is returned', () => pm.expect(pm.response.json().message).to.eql('Student deleted successfully.')); "] } }]
+    },
+    {
+      "name": "06 - Confirm deleted student returns 404 (GET)",
+      "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/students/{{studentId}}", "host": ["{{baseUrl}}"], "path": ["api", "students", "{{studentId}}"] } },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 404 Not Found', () => pm.response.to.have.status(404));", "pm.test('Error response is consistent', () => pm.expect(pm.response.json().success).to.eql(false));"] } }]
+    },
+    {
+      "name": "07 - Validation error (POST invalid CGPA)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"name\": \"Test Student\",\n  \"email\": \"invalid-demo@example.com\",\n  \"department\": \"ENTC\",\n  \"year\": 2,\n  \"cgpa\": 12\n}", "options": { "raw": { "language": "json" } } },
+        "url": { "raw": "{{baseUrl}}/api/students", "host": ["{{baseUrl}}"], "path": ["api", "students"] }
+      },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Status is 400 Bad Request', () => pm.response.to.have.status(400));", "pm.test('Validation details are provided', () => pm.expect(pm.response.json().details).to.be.an('array')); "] } }]
+    },
+    {
+      "name": "08 - Health check (GET)",
+      "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/health", "host": ["{{baseUrl}}"], "path": ["health"] } },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Health endpoint responds successfully', () => pm.response.to.have.status(200));", "pm.test('Database reports connected', () => pm.expect(pm.response.json().database).to.eql('connected')); "] } }]
+    }
+  ]
+}
